@@ -22,6 +22,12 @@ vi.mock('./visual-input.mjs', async (importOriginal) => ({
     createVisualInputLoader: vi.fn(),
 }));
 
+// ESM namespaces cannot be spied on, so wrap the real renderer in a mock that passes through by default.
+vi.mock('@microsoft/fabric-visuals/headless', async (importOriginal) => {
+    const original = await importOriginal();
+    return { ...original, renderVisualToSvg: vi.fn(original.renderVisualToSvg) };
+});
+
 const execFileAsync = promisify(execFile);
 const initialExitCode = process.exitCode;
 const spec = {
@@ -118,7 +124,7 @@ describe('visual validation', () => {
     });
 
     it('formats error diagnostics before applying the zero-mark rule', async () => {
-        vi.spyOn(headless, 'renderVisualToSvg').mockResolvedValueOnce({
+        vi.mocked(headless.renderVisualToSvg).mockResolvedValueOnce({
             diagnostics: [
                 { severity: 'warning', source: 'vega-lite', message: 'Warning only' },
                 { severity: 'error', source: 'vega-lite', message: 'Invalid encoding' },
