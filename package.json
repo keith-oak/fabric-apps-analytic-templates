@@ -16,7 +16,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "validate:visual": "node scripts/validate-visual.mjs"
+    "validate:visual": "node scripts/validate-visual.mjs",
+    "model:codegen": "node scripts/model-codegen.mjs",
+    "model:doctor": "node scripts/model-doctor.mjs"
   },
   "dependencies": {
     "@microsoft/fabric-datagrid": "4.2.0",

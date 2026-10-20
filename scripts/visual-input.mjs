@@ -146,7 +146,7 @@ async function loadVisualDefinition(server, projectRoot, factoryPath, params) {
  * than from the JSON envelope: the CLI shrinks an inline result larger than 8 KB to a preview,
  * whereas the explicit destination always receives every returned row.
  */
-async function executeQuery(projectRoot, connection, query) {
+export async function executeQuery(projectRoot, connection, query, { rowLimit = QUERY_ROW_LIMIT, allowEmpty = false } = {}) {
     // The package exposes its own package.json, so the bin script can be located without
     // guessing at a file adjacent to the library entry point.
     const packageJson = fileURLToPath(import.meta.resolve('@microsoft/rayfin-cli/package.json'));
@@ -158,7 +158,7 @@ async function executeQuery(projectRoot, connection, query) {
     try {
         await writeFile(
             payloadPath,
-            JSON.stringify({ query, resultSetRowCountLimit: QUERY_ROW_LIMIT }),
+            JSON.stringify({ query, resultSetRowCountLimit: rowLimit }),
             'utf8',
         );
         const args = buildQueryCliArgs(cliEntry, connection, payloadPath, resultPath);
@@ -192,7 +192,7 @@ async function executeQuery(projectRoot, connection, query) {
         } catch {
             throw new Error('The Rayfin connector invoke command did not write a result file.');
         }
-        return parseQueryResult(resultJson);
+        return parseQueryResult(resultJson, { allowEmpty });
     } finally {
         await rm(queryDirectory, { recursive: true, force: true });
     }
@@ -264,7 +264,7 @@ export function assertResultFile(envelope, resultPath) {
  * Reads the full executeQuery result written to `--output-file` and returns its
  * { columns, rows } table. Rejects malformed results and empty data before rendering.
  */
-export function parseQueryResult(resultJson) {
+export function parseQueryResult(resultJson, { allowEmpty = false } = {}) {
     let result;
     try {
         result = JSON.parse(resultJson);
@@ -280,7 +280,7 @@ export function parseQueryResult(resultJson) {
         throw new Error('The Rayfin connector invoke command returned an unexpected result shape.');
     }
 
-    if (result.table.rows.length === 0) {
+    if (!allowEmpty && result.table.rows.length === 0) {
         throw new Error('The query succeeded but returned no rows to render.');
     }
 

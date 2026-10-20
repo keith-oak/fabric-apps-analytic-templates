@@ -32,6 +32,14 @@ npx rayfin connector list
 
 Never guess ids; take them from `search` output or a URL the user gave you. Local `.pbix` files are not supported — only models published to the Power BI Service. A `401 GroupNotAccessible` after a successful `search` means you lack query access to that workspace, not that your session expired; check `npx rayfin login status` before re-running `npx rayfin login`.
 
+## Typed model layer (prefer it over hand-written DAX)
+
+After `connector add`, run `npm run model:doctor -- <connector>` and then `npm run model:codegen -- <connector>`. Codegen writes typed column and measure refs to `src/models/<connector>.ts`; do not edit that file by hand, re-run codegen instead.
+
+For grouped aggregations, build query factories with `buildModelQuery()` from `@/lib/dax`: it returns `{ connection, query, columnMetadata }` with a required `top` bound, escaped filters and generated Vega-safe column names, so spread it into the factory's return value alongside `vegaLiteSpec`. In components, use `useModelQuery()` (applies the shared filters from `ModelFiltersProvider`) and `useSlicerValues()` for slicers. Convert Int64 or fixed-decimal measures that can exceed `Number.MAX_SAFE_INTEGER` with `{ measure, as: "double" }`.
+
+Hand-write DAX in `.dax` files only for shapes the builder cannot express (rollups, time intelligence variants, `INFO.*` queries). The rules below still apply to those queries. See [docs/semantic-model-layer.md](docs/semantic-model-layer.md).
+
 ## Semantic model schema (discover it progressively)
 
 Discover the connected model's schema on demand with DAX `INFO.VIEW.*` queries run through `npx rayfin connector invoke --name <connector> --operation executeQuery --file ./inspection/schema.query.json`, where the file contains the JSON operation input, for example `{ "query": "EVALUATE INFO.VIEW.TABLES()" }`. Fetch only what the current request needs: start with a scope probe, then tables, then columns and measures for the tables that are relevant.
